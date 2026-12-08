@@ -25,7 +25,46 @@ encoder ──SRT/RTMP──► MediaMTX ◄──WHIP── Translator browser 
 
 ## Run it
 
-Needs Docker on a Linux host.
+### Native install (production)
+
+Ubuntu 26.04 on x86_64. The installer sets up three systemd services:
+
+| Service | What it runs |
+|---|---|
+| `konryu-server` | The dashboard, Translator pages and API: `node /opt/konryu/server/src/index.ts`, as user `konryu`. |
+| `konryu-mediamtx` | `/usr/local/bin/mediamtx /etc/konryu/mediamtx.yml`, as a throwaway user with no access to the database or secrets. |
+| `konryu-mixer` | `python3 -m konryu_mixer`, the GStreamer pipelines, also as a throwaway user. |
+
+```sh
+sudo apt-get update -q && sudo apt-get install -y -q git
+sudo git clone https://github.com/live-miracles/konryu /opt/konryu
+sudo bash /opt/konryu/scripts/server-install.sh
+```
+
+It installs:
+- GStreamer from Ubuntu's packages
+- Node.js 24 from NodeSource
+- the pinned MediaMTX release, with its checksum checked
+- the RNNoise plugin, built from gst-plugins-rs into `/usr/local/lib/konryu/gstreamer-1.0` (only the mixer loads it). The first build takes a few minutes.
+
+A fresh install asks for:
+- **The dashboard password** (12+ characters). Only its hash is stored.
+- **The public host name or IP**, which encoders and Translators use.
+
+For an unattended install, pass them on the command line: `sudo KONRYU_PASSWORD='…' KONRYU_PUBLIC_HOST=konryu.example.org bash …`. Add `KONRYU_PORT=8090` if something else, such as bunryu, already uses port 8080.
+
+The installer generates the secrets that the services use between themselves. All settings live in `/etc/konryu/konryu.env`, and the database is `/var/lib/konryu/konryu.sqlite`.
+
+| Task | Command |
+|---|---|
+| Update (pulls the code, keeps the database and settings) | `sudo bash /opt/konryu/scripts/server-install.sh` |
+| Stop | `sudo bash /opt/konryu/scripts/server-down.sh` |
+| New password | `sudo bash /opt/konryu/scripts/server-set-password.sh` |
+| Logs | `journalctl -u konryu-server -u konryu-mediamtx -u konryu-mixer -f` |
+
+After editing `konryu.env`, re-run the installer so that MediaMTX picks up `PUBLIC_HOST` and `PORT` too.
+
+### Docker (testing)
 
 ```sh
 cp .env.example .env       # set PUBLIC_HOST, MEDIA_PASSWORD, MIXER_TOKEN, KONRYU_PASSWORD
