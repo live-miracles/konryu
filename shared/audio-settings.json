@@ -1,0 +1,30 @@
+{
+  "groups": [
+    { "title": "Ducking", "fields": [
+      { "key": "duck_db", "label": "Duck level", "unit": "dB", "min": -60, "max": 0, "step": 1, "default": -24 },
+      { "key": "duck_ms", "label": "Duck fade", "unit": "ms", "min": 0, "max": 5000, "step": 50, "default": 900 },
+      { "key": "silence_ms", "label": "Silence before restore", "unit": "ms", "min": 0, "max": 10000, "step": 100, "default": 2000 },
+      { "key": "restore_db", "label": "Restore level", "unit": "dB", "min": -60, "max": 0, "step": 1, "default": -6 },
+      { "key": "restore_ms", "label": "Restore fade", "unit": "ms", "min": 0, "max": 10000, "step": 50, "default": 2000 },
+      { "key": "no_translator_db", "label": "Level with no one on-air", "unit": "dB", "min": -60, "max": 6, "step": 1, "default": 0 },
+      { "key": "voice_threshold_db", "label": "Voice threshold", "unit": "dB", "min": -60, "max": 0, "step": 1, "default": -20 },
+      { "key": "translator_delay_ms", "label": "Translator delay", "unit": "ms", "min": 0, "max": 3000, "step": 50, "default": 800 }
+    ]},
+    { "title": "Auto-gain", "fields": [
+      { "key": "autogain_enabled", "label": "Auto-gain on", "type": "bool", "default": true },
+      { "key": "peak_low_db", "label": "Peak range low", "unit": "dB", "min": -30, "max": 0, "step": 0.5, "default": -6 },
+      { "key": "peak_high_db", "label": "Peak range high", "unit": "dB", "min": -30, "max": 0, "step": 0.5, "default": -5 },
+      { "key": "peak_window_ms", "label": "Peak window", "unit": "ms", "min": 500, "max": 30000, "step": 500, "default": 5000 },
+      { "key": "clip_db", "label": "Clip level", "unit": "dB", "min": -12, "max": 0, "step": 0.5, "default": -1 },
+      { "key": "clip_down_ms", "label": "Clip step interval", "unit": "ms", "min": 100, "max": 10000, "step": 100, "default": 1000 },
+      { "key": "voice_duration_ms", "label": "Voice confirm time", "unit": "ms", "min": 0, "max": 2000, "step": 50, "default": 250 },
+      { "key": "voice_wait_ms", "label": "Stop adjusting after silence", "unit": "ms", "min": 500, "max": 60000, "step": 500, "default": 5000 },
+      { "key": "gain_min_db", "label": "Gain min", "unit": "dB", "min": 0, "max": 40, "step": 1, "default": 0 },
+      { "key": "gain_max_db", "label": "Gain max", "unit": "dB", "min": 0, "max": 40, "step": 1, "default": 24 }
+    ]},
+    { "title": "Voice", "fields": [
+      { "key": "noise_suppression", "label": "Noise suppression (applies when a Translator next connects)", "type": "bool", "default": true },
+      { "key": "handover_ms", "label": "Handover crossfade", "unit": "ms", "min": 0, "max": 3000, "step": 50, "default": 300 }
+    ]}
+  ]
+}

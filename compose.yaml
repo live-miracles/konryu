@@ -1,0 +1,48 @@
+# Konryu on one Linux host. Host networking keeps WebRTC (UDP 8189) and SRT simple; only
+# these ports need to be open to the internet:
+#   8080/tcp  dashboard and Translator pages (put HTTPS in front: browsers need it for the mic)
+#   8890/udp  SRT Source ingest        1935/tcp  RTMP Source ingest
+#   8189/udp+tcp  WebRTC media for Translators
+services:
+  mediamtx:
+    image: bluenviron/mediamtx:1.21.2
+    network_mode: host
+    restart: unless-stopped
+    volumes:
+      - ./docker/mediamtx.yml:/mediamtx.yml:ro
+    environment:
+      MTX_WEBRTCADDITIONALHOSTS: ${PUBLIC_HOST:-}
+
+  mixer:
+    build: ./mixer
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      MEDIAMTX_HOST: 127.0.0.1
+      MEDIAMTX_USER: konryu
+      MEDIAMTX_PASS: ${MEDIA_PASSWORD:?set MEDIA_PASSWORD in .env}
+      MIXER_BIND: 127.0.0.1
+      MIXER_PORT: 9000
+      MIXER_TOKEN: ${MIXER_TOKEN:?set MIXER_TOKEN in .env}
+
+  server:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    network_mode: host
+    restart: unless-stopped
+    depends_on: [mediamtx, mixer]
+    volumes:
+      - konryu-data:/data
+    environment:
+      PORT: ${PORT:-8080}
+      PUBLIC_HOST: ${PUBLIC_HOST:-localhost}
+      MEDIAMTX_USER: konryu
+      MEDIAMTX_PASS: ${MEDIA_PASSWORD}
+      MIXER_URL: http://127.0.0.1:9000
+      MIXER_TOKEN: ${MIXER_TOKEN}
+      KONRYU_PASSWORD: ${KONRYU_PASSWORD:-}
+      TRUST_PROXY: ${TRUST_PROXY:-0}
+
+volumes:
+  konryu-data:

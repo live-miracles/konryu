@@ -1,0 +1,55 @@
+# MediaMTX for konryu. Only SRT/RTMP (Source ingest) and WebRTC media (UDP/TCP 8189)
+# face the internet; API, RTSP, WebRTC signalling and HLS listen on localhost and are
+# reached through the konryu server, which checks Room links and Producer logins.
+logLevel: info
+
+# Every publish/read is checked by konryu. API and metrics stay local-only instead.
+authMethod: http
+authHTTPAddress: http://127.0.0.1:8080/internal/mediamtx-auth
+authHTTPExclude:
+  - action: api
+  - action: metrics
+  - action: pprof
+
+api: yes
+apiAddress: 127.0.0.1:9997
+
+# Mixer reads Translator voices over RTSP (local only).
+rtsp: yes
+rtspAddress: 127.0.0.1:8554
+rtspTransports: [tcp]
+rtspsAddress: 127.0.0.1:8322
+
+# Source ingest, and the mixer's local Source reads / Programme and Preview publishing.
+rtmp: yes
+rtmpAddress: :1935
+rtmpsAddress: 127.0.0.1:1936
+srt: yes
+srtAddress: :8890
+
+# Translators publish (WHIP) and watch the Preview (WHEP). Signalling goes through
+# konryu; media flows directly over UDP/TCP 8189. Set MTX_WEBRTCADDITIONALHOSTS to the
+# server's public IP or host name when it is behind NAT.
+webrtc: yes
+webrtcAddress: 127.0.0.1:8889
+webrtcLocalUDPAddress: :8189
+webrtcLocalTCPAddress: :8189
+webrtcIPsFromInterfaces: yes
+webrtcICEServers2: []
+
+# Producer listens to Programmes over HLS (through konryu).
+hls: yes
+hlsAddress: 127.0.0.1:8888
+hlsAlwaysRemux: no
+
+moq: no
+playback: no
+metrics: no
+pprof: no
+
+pathDefaults:
+  # A Translator or encoder reconnecting replaces its stale session at once.
+  overridePublisher: yes
+
+paths:
+  all_others:

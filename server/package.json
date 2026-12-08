@@ -1,0 +1,27 @@
+{
+  "name": "konryu-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Konryu control plane: Events, Rooms, Destinations, Translators and the Producer dashboard",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node src/index.ts",
+    "set-password": "node src/setPassword.ts",
+    "test": "node --test test/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "express": "5.1.0",
+    "hls.js": "^1.6.15",
+    "ws": "8.18.3"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.3",
+    "@types/node": "^24.0.0",
+    "@types/ws": "^8.18.1",
+    "typescript": "^5.9.0"
+  }
+}
