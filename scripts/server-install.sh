@@ -116,7 +116,7 @@ SELF_SUM="$(sha256sum "$(readlink -f "$0")" 2> /dev/null | awk '{print $1}' || t
 }
 
 step "2/9 Node.js $NODE_MAJOR"
-node_major="$(node --version 2> /dev/null | sed -n 's/^v\([0-9]*\).*/\1/p')"
+node_major="$( (node --version 2> /dev/null || true) | sed -n 's/^v\([0-9]*\).*/\1/p')"
 if [[ -n "$node_major" && "$node_major" -ge "$NODE_MAJOR" ]]; then
     echo "Node.js already installed: $(node --version)"
 else
@@ -160,7 +160,7 @@ fi
 
 PUBLIC_HOST="${KONRYU_PUBLIC_HOST:-$(env_get PUBLIC_HOST)}"
 if [[ -z "$PUBLIC_HOST" ]]; then
-    guess="$(hostname -I 2> /dev/null | awk '{print $1}')"
+    guess="$(hostname -I 2> /dev/null | awk '{print $1}' || true)"
     if [[ -t 0 ]]; then
         read -rp "Public host name or IP that encoders and Translators use [$guess]: " PUBLIC_HOST
     fi
