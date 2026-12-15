@@ -122,6 +122,31 @@ These, and the auto-gain behaviour, are ported from the vMix `translator.vb` and
 
 ## Develop
 
+On Ubuntu 26.04 x86_64, install Node.js 24 or newer, then run from the
+repository root:
+
+```sh
+npm run dev-install  # installs system packages with sudo; builds RNNoise locally
+npm run dev
+```
+
+Open `http://localhost:8090`. On a fresh development database the password is
+`konryu-dev-password`; set `KONRYU_PASSWORD` before the first run to choose a
+different password. The password is retained in `.dev/konryu.sqlite` on later
+runs. Downloaded MediaMTX, the RNNoise plugin, and the database live in `.dev/`.
+The setup creates no systemd services. The server watches for changes; Ctrl-C
+stops the server, mixer and MediaMTX. Restart after changes to the mixer.
+
+Set `PORT=8091 npm run dev` to choose another dashboard port. The gateway also uses
+1935/tcp, 8890/udp, 8189/tcp and 8189/udp, plus local ports 8554, 8888,
+8889, 9000 and 9997; stop conflicting services first. The dashboard binds to
+localhost by default. For testing from other devices, set `BIND=0.0.0.0` and
+`PUBLIC_HOST` to this machine's reachable host or IP, and use HTTPS for remote
+browser microphone access. The media ingest and WebRTC ports listen on all
+interfaces even when the dashboard binds to localhost.
+
+Run the automated checks with:
+
 ```sh
 cd mixer && python3 -m unittest discover -s tests -t .     # audio logic, no GStreamer needed
 cd server && npm install && npm test && npm run typecheck

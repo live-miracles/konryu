@@ -3,3 +3,4 @@ node_modules/
 *.sqlite
 *.sqlite-*
 __pycache__/
+.dev/
