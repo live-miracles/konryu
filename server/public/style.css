@@ -56,7 +56,8 @@ button.listen-on { background: var(--ok); color: #fff; border-color: var(--ok); 
     display: flex; align-items: center; gap: 1rem; padding: .55rem 1rem;
     background: var(--card); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5;
 }
-.brand { font-weight: 700; letter-spacing: .02em; }
+.brand { display: inline-flex; align-items: center; gap: .25rem; flex-shrink: 0; font-weight: 700; letter-spacing: .02em; }
+.brand img { display: block; width: 44px; height: 44px; }
 #eventTabs { display: flex; gap: .3rem; flex: 1; overflow-x: auto; }
 .tab { border-radius: 6px; display: inline-flex; align-items: center; gap: .4rem; white-space: nowrap; }
 .tab.active { border-color: var(--accent); color: var(--accent); font-weight: 600; }
