@@ -27,7 +27,7 @@ async function main() {
     try {
         info = await api('GET', `/api/t/${encodeURIComponent(token)}`);
     } catch (e) {
-        fill(app, h('div.card', h('h2', 'Link not valid'), h('p', e.message)));
+        fill(app, h('div.card.notice', h('h2', 'Link not valid'), h('p', e.message)));
         conn.textContent = '';
         return;
     }
@@ -50,9 +50,9 @@ function renderJoin() {
         },
     },
         h('h2', `Translate into ${info.language}`),
-        h('p.muted', info.event),
+        h('p.lead', info.event),
         h('label', 'Name', name),
-        h('label.check', phones, ' I am wearing headphones'),
+        h('label.check', phones, 'I am wearing headphones'),
         h('p.muted.small', 'Your browser will ask for your microphone. Keep your own noise suppression and auto-gain off; konryu handles both.'),
         h('button.primary', { type: 'submit' }, 'Join'),
     );
@@ -96,7 +96,7 @@ function onMessage(m) {
         stopMedia();
         ws.close();
         sessionStorage.removeItem(SESSION_KEY);
-        fill(app, h('div.card', h('h2', 'Disconnected'), h('p', 'The Producer closed this Room link. Ask them for the new link.')));
+        fill(app, h('div.card.notice', h('h2', 'Disconnected'), h('p', 'The Producer closed this Room link. Ask them for the new link.')));
     } else if (m.t === 'error') {
         toast(m.message);
     }
@@ -164,7 +164,7 @@ function renderRoom() {
         localStorage.setItem(MIC_KEY, e.target.value);
         startMic(e.target.value);
     } });
-    const cough = h('button.cough', { id: 'cough', type: 'button', title: 'Hold to mute your mic (or hold the M key)' }, 'Hold to cough');
+    const cough = h('button.cough', { id: 'cough', type: 'button', title: 'Hold to mute your mic (or hold the M key)' }, 'Hold to cough', h('kbd', 'M'));
     const setCough = (on) => {
         if (coughing === on) return;
         coughing = on;
@@ -179,15 +179,16 @@ function renderRoom() {
     const chatInput = h('input', { type: 'text', maxlength: 500, placeholder: 'Message the Producer and your partner' });
     fill(app, 
         h('section.tr-grid',
-            h('div.card.preview-card', video, h('div.row', h('span.muted', { id: 'previewState' }))),
+            h('div.card.preview-card', video, h('span.muted', { id: 'previewState' })),
             h('div.card.status-card',
                 h('div', { id: 'onair' }),
-                h('div.row', h('span.label', 'Your mic'), h('span', { id: 'localMeter' }), h('span.muted', { id: 'micState' })),
-                h('div.row', h('span.label', 'Heard by server'), h('span', { id: 'serverMeter' })),
-                h('div.row', h('label', 'Microphone ', micSel)),
-                h('div.row', cough),
-                h('h3', 'In this Room'),
-                h('ul.people', { id: 'people' }),
+                h('div.levels',
+                    h('div.level', h('span.label', 'Your mic'), h('span', { id: 'localMeter', className: 'meter-slot' }), h('span.value', { id: 'localDb' }), h('span.note', { id: 'micState' })),
+                    h('div.level', h('span.label', 'Heard by server'), h('span', { id: 'serverMeter', className: 'meter-slot' }), h('span.value', { id: 'serverDb' }), h('span.note', { id: 'serverGain' })),
+                ),
+                h('label', 'Microphone', micSel),
+                cough,
+                h('div', h('h3', 'In this Room'), h('ul.people', { id: 'people' })),
             ),
             h('div.card.chat-card',
                 h('h3', 'Chat'),
@@ -202,7 +203,9 @@ function renderRoom() {
     );
     setInterval(() => {
         const el = document.getElementById('localMeter');
-        if (el) fill(el, meter(localPeak, 'Your mic'), ` ${db(localPeak)}`);
+        if (!el) return;
+        fill(el, meter(localPeak, 'Your mic'));
+        document.getElementById('localDb').textContent = db(localPeak);
     }, 100);
     renderChat();
 }
@@ -217,20 +220,18 @@ function renderStatus() {
     else if (onAir) banner = h('div.banner.onair', 'ON AIR', !state.sending ? h('small', ' (rehearsal: not being broadcast yet)') : null);
     else
         banner = h('div.banner.standby', 'Standby',
-            onAirName ? h('small', ` · ${onAirName} is on-air`) : h('small', ' · no one is on-air'),
+            onAirName ? h('small', `${onAirName} is on-air`) : h('small', 'No one is on-air'),
             h('button.primary', { type: 'button', onclick: () => ws.send({ t: 'take' }), disabled: !me?.publishing }, 'Take'));
     fill(document.getElementById('onair'), banner);
-    fill(document.getElementById('serverMeter'), 
-        meter(me?.peakDb ?? null, 'After auto-gain and noise suppression'),
-        ` ${db(me?.peakDb ?? null)}`,
-        me?.gainDb !== null && me?.gainDb !== undefined ? h('span.muted', ` gain +${me.gainDb} dB`) : null,
-    );
+    fill(document.getElementById('serverMeter'), meter(me?.peakDb ?? null, 'After auto-gain and noise suppression'));
+    document.getElementById('serverDb').textContent = db(me?.peakDb ?? null);
+    document.getElementById('serverGain').textContent = me?.gainDb !== null && me?.gainDb !== undefined ? `gain +${me.gainDb} dB` : '';
     const micText = { connected: me?.publishing ? 'sending' : 'connecting…', connecting: 'connecting…', blocked: 'blocked: allow the microphone', error: 'retrying…' }[micState] ?? micState;
     document.getElementById('micState').textContent = micText;
     document.getElementById('previewState').textContent = previewState === 'connected' ? '' : `Preview: ${previewState}`;
     fill(document.getElementById('people'), 
         ...state.translators.map((t) =>
-            h('li', t.id === state.onAir ? h('span.badge.onair', 'on-air') : h('span.badge', 'standby'), ` ${t.name}${t.id === sessionId ? ' (you)' : ''}`,
+            h('li', t.id === state.onAir ? h('span.badge.onair', 'on-air') : h('span.badge', 'standby'), h('span', `${t.name}${t.id === sessionId ? ' (you)' : ''}`),
                 !t.publishing ? h('span.muted', ' · no audio') : null, t.muted ? h('span.muted', ' · muted') : null)),
     );
 }

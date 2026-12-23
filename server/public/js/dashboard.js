@@ -142,7 +142,7 @@ function render() {
         }
     });
     if (!ev) {
-        fill(app, h('div.card', h('h2', 'No Events yet'), h('p', 'Create an Event to get a Source address and add language Rooms.'), h('button.primary', { onclick: newEventForm }, 'New Event')));
+        fill(app, h('div.card.notice', h('h2', 'No Events yet'), h('p', 'Create an Event to get a Source address and add language Rooms.'), h('button.primary', { onclick: newEventForm }, 'New Event')));
         return;
     }
     fill(app, renderEvent(ev), h('section.rooms', ev.rooms.map((r) => renderRoom(ev, r)), renderAddRoom(ev)));
@@ -168,10 +168,10 @@ function newEventForm() {
                 }
             },
         },
-            h('h3', 'New Event'),
+            h('h2', 'New Event'),
             h('label', 'Name', name),
             h('label.check', auto, ' Auto-start: go live as soon as the Source arrives'),
-            h('div.row', h('button.primary', { type: 'submit' }, 'Create'), h('button', { type: 'button', onclick: () => dlg.remove() }, 'Cancel')),
+            h('div.row', h('button.ghost', { type: 'button', onclick: () => dlg.remove() }, 'Cancel'), h('button.primary', { type: 'submit' }, 'Create')),
         ));
     document.body.append(dlg);
     dlg.showModal();
@@ -194,13 +194,13 @@ function renderEvent(ev) {
     const goLive = ev.autoStart
         ? null
         : ev.live
-          ? h('button.danger', { type: 'button', onclick: () => confirm(`End "${ev.name}"? All its Programmes stop.`) && act('POST', `/api/events/${ev.id}/live`, { live: false }) }, 'End')
+          ? h('button.golive', { type: 'button', onclick: () => confirm(`End "${ev.name}"? All its Programmes stop.`) && act('POST', `/api/events/${ev.id}/live`, { live: false }) }, 'End')
           : h('button.golive', { type: 'button', onclick: () => act('POST', `/api/events/${ev.id}/live`, { live: true }) }, 'Go live');
 
     const bitrate = h('select', { onchange: (e) => act('PATCH', `/api/events/${ev.id}`, { audioBitrate: Number(e.target.value) }) },
         config.bitrates.map((b) => h('option', { value: b, selected: b === ev.audioBitrate }, `${b / 1000} kbps`)));
     const auto = h('input', { type: 'checkbox', checked: ev.autoStart, onchange: (e) => act('PATCH', `/api/events/${ev.id}`, { autoStart: e.target.checked }) });
-    const video = h('video.preview', { autoplay: true, playsInline: true, controls: true, muted: true });
+    const video = h('video', { autoplay: true, playsInline: true, controls: !!previewPlayer, muted: true });
     const watchBtn = h('button', {
         type: 'button',
         onclick: () => {
@@ -208,36 +208,43 @@ function renderEvent(ev) {
                 previewPlayer.stop();
                 previewPlayer = null;
                 video.srcObject = null;
+                video.controls = false;
+                screen.classList.remove('watching');
                 watchBtn.textContent = 'Watch Preview';
                 return;
             }
             previewPlayer = new WhepPlayer(`/media/producer/whep/${ev.id}`, video, () => {});
             previewPlayer.start();
+            video.controls = true;
+            screen.classList.add('watching');
             watchBtn.textContent = 'Stop Preview';
         },
     }, previewPlayer ? 'Stop Preview' : 'Watch Preview');
+    const screen = h(`div.screen${previewPlayer ? '.watching' : ''}`, video, watchBtn);
 
     return h('section.card.event',
-        h('div.row.spread',
+        h('div.row.spread.ev-head',
             h('h2', ev.name),
             h('div.row', status, goLive),
         ),
-        h('div.grid2',
+        h('div.ev-body',
             h('div',
                 h('h3', 'Source'),
-                h('p.muted.small', 'Send the Event from your encoder to one of these. Use H.264 video with AAC audio.'),
+                h('p.muted', 'Send the Event from your encoder to one of these. Use H.264 video with AAC audio.'),
                 h('div.kv', h('span', 'SRT'), h('code', ev.ingest.srt), copyButton(ev.ingest.srt)),
                 h('div.kv', h('span', 'RTMP server'), h('code', ev.ingest.rtmpServer), copyButton(ev.ingest.rtmpServer)),
                 h('div.kv', h('span', 'Stream key'), h('code.secret', ev.ingest.rtmpKey), copyButton(ev.ingest.rtmpKey)),
-                h('div.row',
-                    h('button.small', { type: 'button', onclick: () => confirm('Make a new Source key? The encoder must be updated, and the current Source is cut.') && act('POST', `/api/events/${ev.id}/regenerate-key`) }, 'New key'),
-                ),
                 h('h3', 'Settings'),
-                h('label.check', auto, ' Auto-start (go live when the Source arrives, no button)'),
-                h('label', 'Programme audio bitrate ', bitrate, h('span.muted.small', ' (Rooms restart to apply)')),
-                h('div.row', h('button.small.danger', { type: 'button', onclick: () => confirm(`Delete "${ev.name}" and all its Rooms?`) && act('DELETE', `/api/events/${ev.id}`) }, 'Delete Event')),
+                h('div.ev-settings',
+                    h('label.check', auto, 'Auto-start (go live when the Source arrives, no button)'),
+                    h('label', 'Programme audio bitrate', bitrate, h('span.muted.small', 'Rooms restart to apply')),
+                ),
             ),
-            h('div', video, h('div.row', watchBtn)),
+            screen,
+        ),
+        h('div.ev-foot',
+            h('button.small.ghost', { type: 'button', onclick: () => confirm('Make a new Source key? The encoder must be updated, and the current Source is cut.') && act('POST', `/api/events/${ev.id}/regenerate-key`) }, 'New Source key'),
+            h('button.small.ghost.danger', { type: 'button', onclick: () => confirm(`Delete "${ev.name}" and all its Rooms?`) && act('DELETE', `/api/events/${ev.id}`) }, 'Delete Event'),
         ),
     );
 }
@@ -256,8 +263,8 @@ function renderAddRoom(ev) {
 function renderRoom(ev, room) {
     const link = `${location.origin}/t/${room.token}`;
     const head = h('div.room-state');
-    const srcGain = h('span');
-    const prog = h('span');
+    const srcGain = h('div.level');
+    const prog = h('div.level');
     watch(`room-${room.id}`, (s) => {
         const r = s.events.find((e) => e.id === ev.id)?.rooms.find((x) => x.id === room.id);
         if (!r) return;
@@ -266,8 +273,8 @@ function renderRoom(ev, room) {
             r.programmeLive ? h('span.pill.live', 'Programme live') : m ? h('span.pill.warn', { title: m.error ?? '' }, `Mixer: ${m.state}`) : h('span.pill', 'Not running'),
             m?.restarts ? h('span.pill.warn', { title: m.error ?? '' }, `${m.restarts} restarts`) : null,
         );
-        fill(srcGain, h('span.label', 'Source level'), m?.sourceGainDb !== null && m?.sourceGainDb !== undefined ? `${m.sourceGainDb.toFixed(1)} dB · ${m.duckState?.replace('_', ' ')}` : '–');
-        fill(prog, h('span.label', 'Programme'), meter(m?.programmePeakDb ?? null, 'Programme peak'), ` ${db(m?.programmePeakDb ?? null)}`);
+        fill(srcGain, h('span.label', 'Source level'), h('span.wide', m?.sourceGainDb !== null && m?.sourceGainDb !== undefined ? `${m.sourceGainDb.toFixed(1)} dB · ${m.duckState?.replace('_', ' ')}` : '–'));
+        fill(prog, h('span.label', 'Programme'), meter(m?.programmePeakDb ?? null, 'Programme peak'), h('span.value', db(m?.programmePeakDb ?? null)));
     });
 
     const people = h('ul.people');
@@ -275,24 +282,28 @@ function renderRoom(ev, room) {
         const r = s.events.find((e) => e.id === ev.id)?.rooms.find((x) => x.id === room.id);
         if (!r) return;
         fill(people, 
-            ...(r.translators.length === 0 ? [h('li.muted', 'No Translators connected. Send them the link above.')] : []),
+            ...(r.translators.length === 0 ? [h('li.empty', 'No Translators connected. Send them the link above.')] : []),
             ...r.translators.map((t) => {
                 const onAir = t.id === r.onAir;
                 return h('li',
-                    onAir ? h('span.badge.onair', 'on-air') : h('span.badge', 'standby'),
-                    ` ${t.name} `,
-                    meter(t.peakDb, 'Voice after auto-gain and noise suppression'),
-                    h('span.muted.small', ` ${db(t.peakDb)}${t.gainDb !== null ? ` · +${t.gainDb} dB` : ''}`),
-                    !t.connected ? h('span.pill.warn', 'page closed') : null,
-                    !t.publishing ? h('span.pill.warn', 'no audio') : null,
-                    t.muted ? h('span.pill', 'muted') : null,
-                    !onAir ? h('button.small', { type: 'button', disabled: !t.publishing, onclick: () => act('POST', `/api/rooms/${room.id}/take`, { sessionId: t.id }) }, 'Put on-air') : null,
+                    h('div.who',
+                        onAir ? h('span.badge.onair', 'on-air') : h('span.badge', 'standby'),
+                        h('span.name', t.name),
+                        !t.connected ? h('span.pill.warn', 'page closed') : null,
+                        !t.publishing ? h('span.pill.warn', 'no audio') : null,
+                        t.muted ? h('span.pill', 'muted') : null,
+                        !onAir ? h('button.small', { type: 'button', disabled: !t.publishing, onclick: () => act('POST', `/api/rooms/${room.id}/take`, { sessionId: t.id }) }, 'Put on-air') : null,
+                    ),
+                    h('div.signal',
+                        meter(t.peakDb, 'Voice after auto-gain and noise suppression'),
+                        h('span.value', `${db(t.peakDb)}${t.gainDb !== null ? ` · +${t.gainDb} dB` : ''}`),
+                    ),
                 );
             }),
         );
     });
 
-    const audio = h('audio', { controls: true });
+    const audio = h('audio', { controls: true, hidden: true });
     const listen = h('button.small', {
         type: 'button',
         onclick: () => {
@@ -300,6 +311,7 @@ function renderRoom(ev, room) {
                 hls.destroy();
                 hls = null;
                 audio.removeAttribute('src');
+                document.querySelectorAll('.monitor audio').forEach((a) => (a.hidden = true));
                 document.querySelectorAll('.listen-on').forEach((b) => b.classList.remove('listen-on'));
                 return;
             }
@@ -309,27 +321,26 @@ function renderRoom(ev, room) {
                 hls.loadSource(url);
                 hls.attachMedia(audio);
             } else audio.src = url;
+            audio.hidden = false;
             audio.play().catch(() => {});
             listen.classList.add('listen-on');
         },
-    }, 'Listen');
+    }, 'Listen to Programme');
 
     return h('article.card.room', { dataset: { room: room.id } },
-        h('div.row.spread',
+        h('div.row.spread.room-head',
             h('h2', h('input.lang', {
-                type: 'text', value: room.language, maxlength: 60,
+                type: 'text', value: room.language, maxlength: 60, title: 'Rename this Room',
                 onchange: (e) => act('PATCH', `/api/rooms/${room.id}`, { language: e.target.value }),
             })),
             head,
         ),
-        h('div.kv', h('span', 'Translator link'), h('code.secret', link), copyButton(link)),
-        h('div.row',
-            h('button.small', { type: 'button', onclick: () => confirm('Make a new Translator link? Connected Translators are disconnected.') && act('POST', `/api/rooms/${room.id}/regenerate-link`) }, 'New link'),
-            listen, audio,
+        h('div',
+            h('div.kv', h('span', 'Translator link'), h('code.secret', link), copyButton(link)),
+            h('div.levels', srcGain, prog),
+            h('div.monitor', listen, audio),
         ),
-        h('div.levels', srcGain, prog),
-        h('h3', 'Translators'),
-        people,
+        h('div', h('h3', 'Translators'), people),
         renderDestinations(room),
         renderSettings(ev, room),
         panel(`chat-${room.id}`, 'chat-box', true,
@@ -337,7 +348,10 @@ function renderRoom(ev, room) {
             h('div.chat', { dataset: { chat: room.id } }),
             chatForm(room.id),
         ),
-        h('div.row', h('button.small.danger', { type: 'button', onclick: () => confirm(`Delete the ${room.language} Room?`) && act('DELETE', `/api/rooms/${room.id}`) }, 'Delete Room')),
+        h('div.room-foot',
+            h('button.small.ghost', { type: 'button', onclick: () => confirm('Make a new Translator link? Connected Translators are disconnected.') && act('POST', `/api/rooms/${room.id}/regenerate-link`) }, 'New link'),
+            h('button.small.ghost.danger', { type: 'button', onclick: () => confirm(`Delete the ${room.language} Room?`) && act('DELETE', `/api/rooms/${room.id}`) }, 'Delete Room'),
+        ),
     );
 }
 
@@ -375,11 +389,11 @@ function renderDestinations(room) {
         });
         return h('li',
             h('input', { type: 'checkbox', checked: d.enabled, title: 'Enabled', onchange: (e) => act('PATCH', `/api/destinations/${d.id}`, { enabled: e.target.checked }) }),
-            h('b', d.name), h('span.muted.small', ` ${d.kind.toUpperCase()} ${d.url}`), st,
-            h('button.small.danger', { type: 'button', onclick: () => confirm(`Remove Destination ${d.name}?`) && act('DELETE', `/api/destinations/${d.id}`) }, 'Remove'),
+            h('div.dest-info', h('b', d.name), h('span.url', { title: d.url }, `${d.kind.toUpperCase()} · ${d.url}`), st),
+            h('button.small.ghost.danger', { type: 'button', onclick: () => confirm(`Remove Destination ${d.name}?`) && act('DELETE', `/api/destinations/${d.id}`) }, 'Remove'),
         );
     });
-    fill(list, ...rows);
+    fill(list, ...(rows.length ? rows : [h('li.empty', 'No Destinations yet.')]));
 
     const kind = h('select', h('option', { value: 'rtmp' }, 'RTMP'), h('option', { value: 'srt' }, 'SRT'));
     const name = h('input', { type: 'text', placeholder: 'Name (e.g. YouTube)', maxlength: 100, required: true });
@@ -395,7 +409,8 @@ function renderDestinations(room) {
             await act('POST', `/api/rooms/${room.id}/destinations`, { name: name.value, kind: kind.value, url: url.value, streamKey: kind.value === 'rtmp' ? key.value : '' });
         },
     }, kind, name, url, key, h('button', { type: 'submit' }, 'Add'));
-    return h('div', h('h3', 'Destinations'), list, form);
+    const add = panel(`dest-${room.id}`, 'add-dest', !room.destinations.length, h('summary', 'Add Destination'), form);
+    return h('div', h('h3', 'Destinations'), list, add);
 }
 
 function renderSettings(ev, room) {

@@ -39,16 +39,32 @@ export function db(v) {
     return v === null || v === undefined || v <= -120 ? '–∞' : `${v.toFixed(0)} dB`;
 }
 
-// Width 0..100% for a level in dBFS, on a -60..0 scale.
+// The meter's scale, as in bunryu and vMix: [from dB, to dB, % of the width]. The loud
+// end gets more room. The zone colours in style.css break at the same points.
+const METER_ZONES = [
+    [-91, -90, 7],
+    [-90, -36, 28],
+    [-36, -18, 25],
+    [-18, -6, 25],
+    [-6, -1, 12],
+    [-1, 0, 3],
+];
+
+// Width 0..100% for a level in dBFS.
 export function meterPct(v) {
     if (v === null || v === undefined) return 0;
-    return Math.max(0, Math.min(100, ((v + 60) / 60) * 100));
+    let pct = 0;
+    for (const [from, to, width] of METER_ZONES) {
+        if (v < from) break;
+        pct += ((Math.min(v, to) - from) / (to - from)) * width;
+    }
+    return pct;
 }
 
 export function meter(v, label) {
     const bar = h('span.bar');
-    bar.style.width = `${meterPct(v)}%`;
-    if (v !== null && v !== undefined && v > -3) bar.classList.add('hot');
+    // Clipped rather than resized, so each colour stays at its place on the scale.
+    bar.style.clipPath = `inset(0 ${100 - meterPct(v)}% 0 0)`;
     return h('span.meter', { title: label ? `${label}: ${db(v)}` : db(v) }, bar);
 }
 

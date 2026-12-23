@@ -43,6 +43,7 @@ const pub = new URL('../public/', import.meta.url).pathname;
 app.get('/t/:token', (_req, res) => res.sendFile('translator.html', { root: pub }));
 app.use(express.static(pub, { index: 'index.html' }));
 app.use('/vendor', express.static(new URL('../node_modules/hls.js/dist/', import.meta.url).pathname));
+app.use('/vendor/fonts', express.static(new URL('../node_modules/@fontsource-variable/inter/files/', import.meta.url).pathname));
 
 const server = http.createServer(app);
 attachWebSockets(server, cfg, db, live, auth);
