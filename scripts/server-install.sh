@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # One-shot native setup for a Linux server (Ubuntu 26.04, x86_64).
-# Installs GStreamer, Node.js 24, MediaMTX, builds the RNNoise GStreamer plugin, and
+# Installs GStreamer, Node.js 26, MediaMTX, builds the RNNoise GStreamer plugin, and
 # registers three systemd services that start on boot:
 #   konryu-server    dashboard, Translator pages, API          (user konryu)
 #   konryu-mediamtx  media gateway: ingest, WebRTC, forwarding (its own dynamic user)
@@ -44,7 +44,7 @@ ENV_FILE="$CONF_DIR/konryu.env"
 SERVICE_USER=konryu
 DB_FILE="$DATA_DIR/konryu.sqlite"
 
-NODE_MAJOR=24
+NODE_MAJOR=26
 
 # Same version as compose.yaml; bump both together.
 MEDIAMTX_VERSION=v1.21.2
@@ -116,9 +116,8 @@ SELF_SUM="$(sha256sum "$(readlink -f "$0")" 2> /dev/null | awk '{print $1}' || t
 }
 
 step "2/9 Node.js $NODE_MAJOR"
-node_major="$( (node --version 2> /dev/null || true) | sed -n 's/^v\([0-9]*\).*/\1/p')"
-if [[ -n "$node_major" && "$node_major" -ge "$NODE_MAJOR" ]]; then
-    echo "Node.js already installed: $(node --version)"
+if grep -q "^v${NODE_MAJOR}\." < <(node --version 2> /dev/null); then
+    echo "Node.js $NODE_MAJOR already installed: $(node --version)"
 else
     curl -fsSL "https://deb.nodesource.com/setup_${NODE_MAJOR}.x" | bash -
     apt-get install -y nodejs

@@ -5,8 +5,8 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 if [[ "$(uname -s)" != Linux || "$(uname -m)" != x86_64 ]]; then
     echo 'Development setup currently supports Linux x86_64.' >&2; exit 1
 fi
-if ! command -v node >/dev/null || [[ "$(node -p 'Number(process.versions.node.split(".")[0])')" -lt 24 ]]; then
-    echo 'Install Node.js 24 or newer first, then rerun npm run dev-install.' >&2; exit 1
+if ! command -v node >/dev/null || [[ "$(node -p 'Number(process.versions.node.split(".")[0])')" -lt 26 ]]; then
+    echo 'Install Node.js 26 or newer first, then rerun npm run dev-install.' >&2; exit 1
 fi
 # These are the same GStreamer packages used by the production installer. sudo may
 # prompt; unlike the production installer this creates no services or system config.

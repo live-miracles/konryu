@@ -43,7 +43,7 @@ sudo bash /opt/konryu/scripts/server-install.sh
 
 It installs:
 - GStreamer from Ubuntu's packages
-- Node.js 24 from NodeSource
+- Node.js 26 from NodeSource
 - the pinned MediaMTX release, with its checksum checked
 - the RNNoise plugin, built from gst-plugins-rs into `/usr/local/lib/konryu/gstreamer-1.0` (only the mixer loads it). The first build takes a few minutes.
 
@@ -122,7 +122,7 @@ These, and the auto-gain behaviour, are ported from the vMix `translator.vb` and
 
 ## Develop
 
-On Ubuntu 26.04 x86_64, install Node.js 24 or newer, then run from the
+On Ubuntu 26.04 x86_64, install Node.js 26 or newer, then run from the
 repository root:
 
 ```sh

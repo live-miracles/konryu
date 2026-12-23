@@ -1,5 +1,5 @@
 # Konryu control plane. Build from the repository root: it needs shared/.
-FROM node:24-slim
+FROM node:26-slim
 WORKDIR /app/server
 COPY server/package.json server/package-lock.json ./
 RUN npm ci --omit=dev
