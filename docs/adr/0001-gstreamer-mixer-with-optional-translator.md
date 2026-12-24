@@ -11,7 +11,7 @@ A Programme must never stop or glitch when a Translator joins, drops or rejoins.
 ## Consequences
 
 - There is one pipeline per Room, so a fault in one language cannot take down the others. Each Event also has its own preview pipeline.
-- When the Source drops, the Room pipeline keeps running. The Source reader reconnects on its own and the live mixer keeps producing audio, so the Programme carries only the Translator's voice, with no video, until the Source returns. It then picks the Source back up with no restart. We tested this against MediaMTX 1.21. There is no slate image, because video is copied through unchanged to keep CPU use low.
+- When the Source drops, the server takes the Event's Rooms off the mixer, so their Programmes stop, and starts them again when the Source returns. With no Source there is no video to send, so we keep it simple rather than send the Translator's voice alone. There is no slate image, because video is copied through unchanged to keep CPU use low.
 - GStreamer and `gst-plugins-rs` (for `audiornnoise`) are pinned in one Docker image, because distro packages are often old.
 - `mpegtsmux` writes its stream table once, from the streams that have formats when data first flows. A gate therefore holds buffers at the muxer until every expected stream has its format. Without it, a Programme or Preview could be published without video.
 - Measured cost: about 12% of one core per Room, mostly the 256 kbps AAC encode, plus about 0.3 core for each Event's Preview encode. 20 Rooms fit on 4 cores.

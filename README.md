@@ -170,5 +170,5 @@ The mixer's audio logic (`mixer/konryu_mixer/audio_logic.py`) is pure Python and
   - Changing the Translator delay while live makes the Translator's voice skip or repeat for a moment.
   - Switching noise suppression on or off takes effect when a Translator next connects.
   - Changing the audio bitrate restarts the Rooms, so their Programmes stop for a moment.
-- **Source drop:** if the Source drops, the Programme continues with only the Translator's voice and no video, then picks the Source up again when it returns. There is no slate image.
+- **Source drop:** if the Source drops, its Programmes stop, and start again when it returns. There is no slate image.
 - **AAC encoder:** Programme audio uses FFmpeg's AAC encoder, because the higher-quality FDK AAC encoder is not in Ubuntu's packages.

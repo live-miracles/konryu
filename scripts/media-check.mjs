@@ -328,15 +328,15 @@ async function check() {
     ok('the Programme ran throughout without a restart');
 
     stop(source);
-    // Only recovery is checked: what the Programme does meanwhile is not asserted here.
-    await eventually('the server to see the Source gone', async () => !(await event()).sourceReady);
+    await eventually('the Programme to stop with the Source', async () =>
+        !(await event()).rooms[0].programmeLive && !(roomId in (await mixerRooms())));
     source = publishSource(srt, sourceKey);
     await eventually('the Programme picture to come back', async () => {
         const s = await streams(programme);
         return s.video && s.audio;
     });
     await hear('the Source to be heard again', programme, (t) => t.source > alone.source * 0.8);
-    ok('after the Source drops and returns, the Programme has it again');
+    ok('the Programme stops with the Source and comes back with it');
 
     if (logs.get('mixer').includes('Traceback')) throw new Error('the mixer logged a Python traceback');
 }
