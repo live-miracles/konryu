@@ -1,3 +1,7 @@
+## Dashboard UI
+
+Before changing the dashboard or the Translator page (`server/public/`), read `docs/agents/ui.md`: the design they follow and how to check them in a browser.
+
 ## Agent skills
 
 ### Issue tracker

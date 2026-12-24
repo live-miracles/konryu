@@ -5,6 +5,7 @@
     "dev-install": "bash scripts/dev-install.sh",
     "dev": "bash scripts/dev.sh",
     "test": "npm --prefix server test && (cd mixer && python3 -m unittest discover -s tests -t .)",
-    "typecheck": "npm --prefix server run typecheck"
+    "typecheck": "npm --prefix server run typecheck",
+    "ui-check": "node scripts/ui-check.mjs"
   }
 }

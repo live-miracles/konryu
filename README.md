@@ -145,11 +145,14 @@ localhost by default. For testing from other devices, set `BIND=0.0.0.0` and
 browser microphone access. The media ingest and WebRTC ports listen on all
 interfaces even when the dashboard binds to localhost.
 
-Run the automated checks with:
+Run the automated checks from the repository root. CI runs the same ones on each
+pull request and on each push to `main`.
 
 ```sh
-cd mixer && python3 -m unittest discover -s tests -t .     # audio logic, no GStreamer needed
-cd server && npm install && npm test && npm run typecheck
+npm --prefix server install
+npm test            # server, and the mixer's audio logic (no GStreamer needed)
+npm run typecheck   # server and browser scripts
+npm run ui-check    # the pages in headless Chrome; needs Chrome or Chromium
 ```
 
 The mixer's audio logic (`mixer/konryu_mixer/audio_logic.py`) is pure Python and unit-tested. The Audio settings schema (`shared/audio-settings.json`) drives the dashboard sliders, and a test checks it against the mixer's defaults.

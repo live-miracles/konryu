@@ -213,6 +213,10 @@ export function time(ts) {
 }
 
 // A WebSocket that reconnects with back-off.
+/**
+ * @param {string} path
+ * @param {{ onOpen?: (ws: WebSocket) => void, onMessage: (msg: any) => void, onState?: (s: 'open' | 'closed') => void }} handlers
+ */
 export function socket(path, { onOpen, onMessage, onState }) {
     let ws;
     let delay = 500;

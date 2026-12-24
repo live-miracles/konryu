@@ -178,7 +178,7 @@ function render() {
         h('button.tab.add', { type: 'button', onclick: () => eventForm() }, '+ Event'),
     );
     watch('tabs', (s) => {
-        for (const dot of tabs.querySelectorAll('.dot')) {
+        for (const dot of /** @type {NodeListOf<HTMLElement>} */ (tabs.querySelectorAll('.dot'))) {
             const e = s.events.find((x) => String(x.id) === dot.dataset.ev);
             dot.className = `dot ${e?.sending ? 'live' : e?.sourceReady ? 'ready' : ''}`;
         }

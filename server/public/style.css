@@ -352,6 +352,11 @@ button.cough.active kbd { color: #fff; border-color: rgb(255 255 255 / .5); }
     main { padding: .75rem .75rem 2rem; }
     .topbar { gap: .75rem; padding: 0 .75rem; }
     .brand { font-size: 0; }
+    /* The Event tabs take their own row, so the status labels cannot squeeze them out. */
+    .producer .topbar { flex-wrap: wrap; height: auto; min-height: 56px; row-gap: 0; padding-block: .3rem; }
+    #health { flex: 1; min-width: 0; flex-wrap: wrap; justify-content: flex-end; }
+    #eventTabs { order: 1; flex-basis: 100%; }
+    #eventTabs:empty { display: none; }
     .producer #health .pill.ok { display: none; }
     #where { padding-left: .75rem; }
     .kv { grid-template-columns: minmax(0, 1fr) auto; }

@@ -46,6 +46,12 @@ class Session {
         this.failTimer = null;
     }
 
+    // Each kind of session adds its own tracks to a new connection.
+    /** @param {RTCPeerConnection} pc */
+    setup(pc) {
+        throw new Error('setup() is not implemented');
+    }
+
     async start() {
         this.closed = false;
         await this.connect();
