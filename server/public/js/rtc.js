@@ -3,6 +3,7 @@
 
 const GATHER_TIMEOUT_MS = 2500;
 
+/** @returns {Promise<void>} */
 function gathered(pc) {
     if (pc.iceGatheringState === 'complete') return Promise.resolve();
     return new Promise((resolve) => {
