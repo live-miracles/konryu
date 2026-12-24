@@ -26,6 +26,8 @@ export MTX_WEBRTCADDITIONALHOSTS="$PUBLIC_HOST"
 # The gateway's authorization callback must follow the chosen dashboard port.
 sed "s#http://127.0.0.1:8080/internal/mediamtx-auth#http://127.0.0.1:$PORT/internal/mediamtx-auth#" docker/mediamtx.yml > .dev/mediamtx.yml
 pids=()
+# The traps below call this, which ShellCheck cannot see.
+# shellcheck disable=SC2317,SC2329
 cleanup() {
     trap - EXIT INT TERM
     if ((${#pids[@]})); then kill "${pids[@]}" 2>/dev/null || true; wait "${pids[@]}" 2>/dev/null || true; fi

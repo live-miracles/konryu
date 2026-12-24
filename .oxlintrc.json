@@ -1,0 +1,11 @@
+{
+  "$schema": "./server/node_modules/oxlint/configuration_schema.json",
+  "categories": {
+    "correctness": "error"
+  },
+  "rules": {
+    "no-alert": "error",
+    "no-control-regex": "off",
+    "unicorn/no-useless-spread": "off"
+  }
+}

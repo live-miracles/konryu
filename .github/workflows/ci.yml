@@ -30,6 +30,30 @@ jobs:
       - run: npm ci
         working-directory: server
       - run: npm run typecheck
+      # ShellCheck is preinstalled on the runner.
+      - run: npm run lint
       - run: npm test
       # Chrome is preinstalled on the runner.
       - run: npm run ui-check
+
+  media:
+    name: Media check
+    # The mixer needs Ubuntu 26.04's GStreamer, the same as development and production.
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      # MediaMTX and the RNNoise plugin, which takes a few minutes to build.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .dev/bin
+            .dev/gstreamer
+          key: media-${{ runner.os }}-26.04-${{ hashFiles('scripts/dev-install.sh') }}
+      - run: npm run dev-install
+      - run: npm run media-check

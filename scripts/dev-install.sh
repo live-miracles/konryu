@@ -14,9 +14,11 @@ sudo apt-get update -q
 sudo apt-get install -y -q curl ca-certificates git tar python3 python3-gi \
     gir1.2-gstreamer-1.0 gir1.2-gst-plugins-base-1.0 gstreamer1.0-tools \
     gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad \
-    gstreamer1.0-plugins-ugly gstreamer1.0-libav cargo cargo-c rustc pkg-config \
+    gstreamer1.0-plugins-ugly gstreamer1.0-libav ffmpeg shellcheck cargo cargo-c rustc pkg-config \
     libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
 npm --prefix "$ROOT/server" ci
+# Type check and lint before each commit (.githooks/pre-commit).
+git -C "$ROOT" config core.hooksPath .githooks
 mkdir -p "$ROOT/.dev/bin" "$ROOT/.dev/gstreamer"
 version=v1.21.2
 archive="mediamtx_${version}_linux_amd64.tar.gz"

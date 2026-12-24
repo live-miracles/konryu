@@ -152,8 +152,15 @@ pull request and on each push to `main`.
 npm --prefix server install
 npm test            # server, and the mixer's audio logic (no GStreamer needed)
 npm run typecheck   # server and browser scripts
+npm run lint        # oxlint and ShellCheck
 npm run ui-check    # the pages in headless Chrome; needs Chrome or Chromium
+npm run media-check  # real MediaMTX and mixer, fed by ffmpeg; needs dev-install
 ```
+
+`npm run dev-install` also turns on a pre-commit hook (`.githooks/pre-commit`)
+that runs the type check and lint. `media-check` publishes a test Source and
+Translator voices and checks the Preview, the Programme, ducking, Handover and a
+Destination. It does not cover the browser's WebRTC connection.
 
 The mixer's audio logic (`mixer/konryu_mixer/audio_logic.py`) is pure Python and unit-tested. The Audio settings schema (`shared/audio-settings.json`) drives the dashboard sliders, and a test checks it against the mixer's defaults.
 

@@ -47,8 +47,8 @@ class Session {
     }
 
     // Each kind of session adds its own tracks to a new connection.
-    /** @param {RTCPeerConnection} pc */
-    setup(pc) {
+    /** @param {RTCPeerConnection} _pc */
+    setup(_pc) {
         throw new Error('setup() is not implemented');
     }
 

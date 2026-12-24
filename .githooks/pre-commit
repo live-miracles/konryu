@@ -1,0 +1,6 @@
+#!/bin/sh
+# Fast checks only; CI also runs the tests, the browser check and the media check.
+# Checks the working tree, so unstaged edits are included.
+set -e
+npm run --silent typecheck
+npm run --silent lint

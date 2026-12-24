@@ -6,6 +6,8 @@
     "dev": "bash scripts/dev.sh",
     "test": "npm --prefix server test && (cd mixer && python3 -m unittest discover -s tests -t .)",
     "typecheck": "npm --prefix server run typecheck",
-    "ui-check": "node scripts/ui-check.mjs"
+    "ui-check": "node scripts/ui-check.mjs",
+    "media-check": "node scripts/media-check.mjs",
+    "lint": "server/node_modules/.bin/oxlint server/public/js server/src server/test scripts && shellcheck scripts/*.sh .githooks/*"
   }
 }

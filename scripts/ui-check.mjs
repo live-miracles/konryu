@@ -16,15 +16,15 @@
 // page: goto(path), click(selector), fill(selector, value), js(expression), until(expression),
 // waitFor(selector), state() (what the dashboard is sent), check(name). `media` is what the
 // stand-in reports: set `down`, `paths`, `rooms` or `previews`.
-import { spawn, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
-import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
+import { freePort, listen, start, stopAll } from './procs.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const WIDTHS = [1440, 900, 390];
@@ -59,38 +59,6 @@ const stub = http.createServer((req, res) => {
     if (pathname === '/state' || pathname.startsWith('/v3/config/paths/') || pathname.startsWith('/v3/paths/forward-dests/')) return send(200, { items: [] });
     send(404, { error: 'not in the stand-in' });
 });
-
-const listen = (server) => new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server.address().port)));
-
-async function freePort() {
-    const s = net.createServer();
-    const port = await listen(s);
-    await new Promise((resolve) => s.close(resolve));
-    return port;
-}
-
-// ---- processes ----
-
-// Each child leads its own process group, so stopping it takes Chrome's helpers too.
-const children = [];
-function stopChildren() {
-    for (const child of children) {
-        try {
-            process.kill(-child.pid, 'SIGKILL');
-        } catch {
-            // already gone
-        }
-    }
-}
-process.on('exit', stopChildren);
-for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => process.exit(1));
-
-function start(command, argv, options) {
-    const child = spawn(command, argv, { ...options, detached: true });
-    child.done = new Promise((resolve) => child.once('exit', resolve).once('error', resolve));
-    children.push(child);
-    return child;
-}
 
 async function startServer(tmp, stubPort) {
     const port = await freePort();
@@ -342,8 +310,7 @@ try {
 } catch (e) {
     problem(e.message);
 } finally {
-    stopChildren();
-    await Promise.all(children.map((c) => c.done));
+    await stopAll();
     stub.close();
     stub.closeAllConnections();
     fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5 });

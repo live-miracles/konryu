@@ -2,6 +2,10 @@
 
 Before changing the dashboard or the Translator page (`server/public/`), read `docs/agents/ui.md`: the design they follow and how to check them in a browser.
 
+## Media path
+
+After changing `mixer/`, `docker/mediamtx.yml` or how the server drives them, run `npm run media-check`. It runs the real MediaMTX and mixer on free ports, so a running `npm run dev` can stay up.
+
 ## Agent skills
 
 ### Issue tracker
