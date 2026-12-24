@@ -36,7 +36,7 @@ export async function api(method, url, body) {
 }
 
 export function db(v) {
-    return v === null || v === undefined || v <= -120 ? '–∞' : `${v.toFixed(0)} dB`;
+    return v === null || v === undefined || v <= -120 ? '–' : `${v.toFixed(0)} dB`;
 }
 
 // The meter's scale, as in bunryu and vMix: [from dB, to dB, % of the width]. The loud
@@ -68,15 +68,130 @@ export function meter(v, label) {
     return h('span.meter', { title: label ? `${label}: ${db(v)}` : db(v) }, bar);
 }
 
-export function copyButton(text, label = 'Copy') {
-    const b = h('button.small', {
-        type: 'button',
-        onclick: async () => {
-            await navigator.clipboard.writeText(text);
-            b.textContent = 'Copied';
-            setTimeout(() => (b.textContent = label), 1200);
-        },
-    }, label);
+const EYE = '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>';
+const EYE_OFF = '<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><path d="m2 2 20 20"/>';
+
+function paintEye(button, shown, label) {
+    button.title = label;
+    button.setAttribute('aria-label', label);
+    button.innerHTML = svg(shown ? EYE_OFF : EYE, 18);
+}
+
+const PENCIL = '<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/>';
+const TRASH = '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-1 2-1h4c1 0 2 1 2 2v1"/><path d="M10 11v6"/><path d="M14 11v6"/>';
+
+const svg = (paths, size = 15) =>
+    `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
+
+function iconButton(paths, label, onclick, cls = '') {
+    const b = h(`button.small.ghost.icon${cls}`, { type: 'button', title: label, 'aria-label': label, onclick });
+    b.innerHTML = svg(paths);
+    return b;
+}
+
+const SPEAKER = '<path d="M11 5 6 9H2v6h4l5 4V5Z"/>';
+const SOUND_ON = `${SPEAKER}<path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/>`;
+const SOUND_OFF = `${SPEAKER}<path d="m22 9-6 6"/><path d="m16 9 6 6"/>`;
+
+// A speaker button: crossed out while muted, with sound waves while playing.
+export function soundButton(on, noun, onclick) {
+    const b = iconButton(on ? SOUND_ON : SOUND_OFF, `${on ? 'Mute' : 'Listen to'} ${noun}`, onclick, on ? '.listen-on' : '');
+    b.setAttribute('aria-pressed', String(on));
+    return b;
+}
+
+export const editButton = (label, onclick) => iconButton(PENCIL, label, onclick);
+export const deleteButton = (label, onclick) => iconButton(TRASH, label, onclick, '.danger');
+
+// A styled replacement for window.confirm(). Resolves true only for the confirm button:
+// Cancel, Escape and a click outside the popup resolve false.
+export function confirmDialog({ title, message, confirmLabel, danger = true }) {
+    return new Promise((resolve) => {
+        const cancel = h('button.ghost', { type: 'submit', value: 'cancel' }, 'Cancel');
+        const ok = h(danger ? 'button.destructive' : 'button.primary', { type: 'submit', value: 'confirm' }, confirmLabel);
+        const dlg = h('dialog', {
+            onclose: () => {
+                dlg.remove();
+                resolve(dlg.returnValue === 'confirm');
+            },
+            onclick: (e) => {
+                const r = dlg.getBoundingClientRect();
+                if (e.target === dlg && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) dlg.close();
+            },
+        }, h('form', { method: 'dialog' }, h('h2', title), h('p', message), h('div.row', cancel, ok)));
+        document.body.append(dlg);
+        dlg.showModal();
+        // A destructive confirmation starts on Cancel, so a stray Enter is safe.
+        (danger ? cancel : ok).focus();
+    });
+}
+
+// A password input with an eye button inside it that shows and hides what is typed.
+export function passwordField(input, noun = 'password') {
+    const b = h('button.ghost', { type: 'button' });
+    const paint = () => {
+        const shown = input.type === 'text';
+        paintEye(b, shown, `${shown ? 'Hide' : 'Show'} ${noun}`);
+    };
+    b.onclick = () => {
+        input.type = input.type === 'password' ? 'text' : 'password';
+        paint();
+    };
+    paint();
+    return h('div.password', input, b);
+}
+
+const MASK = '••••••••';
+const REVEAL_MS = 15_000;
+// Values revealed with the eye button, until the time given: a re-render keeps them shown.
+const revealUntil = new Map();
+
+// `text` with each secret replaced by the mask, also where it sits URL-encoded.
+export function maskSecrets(text, secrets) {
+    let out = text;
+    for (const secret of secrets.filter(Boolean)) {
+        for (const form of [secret, encodeURIComponent(secret)]) out = out.split(form).join(MASK);
+    }
+    return out;
+}
+
+// Puts `value` into `el` with its secrets masked, and adds an eye button that shows them
+// for 15 seconds. A value with nothing to mask is shown as it is, without the button.
+export function secretValue(el, value, secrets, noun) {
+    const masked = maskSecrets(value, secrets);
+    el.textContent = masked;
+    if (masked === value) return h('div.val', el);
+    const b = h('button.small.ghost.icon', { type: 'button' });
+    let timer;
+    const paint = () => {
+        const left = (revealUntil.get(value) ?? 0) - Date.now();
+        const shown = left > 0;
+        el.textContent = shown ? value : masked;
+        paintEye(b, shown, shown ? `Hide ${noun}` : `Show ${noun} for ${REVEAL_MS / 1000} s`);
+        clearTimeout(timer);
+        if (shown) timer = setTimeout(paint, left + 50);
+    };
+    b.onclick = () => {
+        if ((revealUntil.get(value) ?? 0) > Date.now()) revealUntil.delete(value);
+        else revealUntil.set(value, Date.now() + REVEAL_MS);
+        paint();
+    };
+    paint();
+    return h('div.val', el, b);
+}
+
+const COPY = '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>';
+const CHECK = '<path d="M20 6 9 17l-5-5"/>';
+
+export function copyIconButton(text, noun, primary) {
+    const b = h(`button.small.icon${primary ? '.soft' : '.ghost'}`, { type: 'button', title: `Copy ${noun}`, 'aria-label': `Copy ${noun}` });
+    const paint = (paths) => (b.innerHTML = svg(paths));
+    b.onclick = async () => {
+        await navigator.clipboard.writeText(text);
+        paint(CHECK);
+        setTimeout(() => paint(COPY), 1200);
+    };
+    paint(COPY);
     return b;
 }
 

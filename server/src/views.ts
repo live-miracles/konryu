@@ -78,6 +78,7 @@ export function producerSnapshot(cfg: Config, db: Db, live: Live) {
                 sourceKey: ev.source_key,
                 ingest: ingestUrls(cfg, ev.source_key),
                 sourceReady: !!src,
+                sourceMode: sourceMode(src?.source?.type),
                 sourceTracks: src?.tracks ?? [],
                 sending: live.sending(ev),
                 preview: preview ? { state: preview.state, error: preview.last_error ?? preview.error } : null,
@@ -85,6 +86,12 @@ export function producerSnapshot(cfg: Config, db: Db, live: Live) {
             };
         }),
     };
+}
+
+// The protocol the encoder is sending the Source with, from MediaMTX's name for the connection.
+function sourceMode(type: string | undefined): 'srt' | 'rtmp' | null {
+    if (type?.startsWith('srt')) return 'srt';
+    return type?.startsWith('rtmp') ? 'rtmp' : null;
 }
 
 export function translatorSnapshot(db: Db, live: Live, room: RoomRow, sessionId: string) {
